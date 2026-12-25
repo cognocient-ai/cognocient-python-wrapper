@@ -46,3 +46,15 @@ def test_openai_reports_cached_tokens(monkeypatch):
     client.chat.completions.create(model="gpt-4o-mini", messages=[{"role": "user", "content": "hi"}])
     r = reports[0]
     assert (r.prompt_tokens, r.cache_read_tokens, r.cache_write_tokens) == (1200, 1024, 0)
+
+
+def test_openai_reports_cache_writes(monkeypatch):
+    client, reports = _client(CognocientOpenAI, {
+        "id": "c1", "object": "chat.completion", "created": 1700000000, "model": "gpt-5.6-terra",
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 3000, "completion_tokens": 5, "total_tokens": 3005,
+                  "prompt_tokens_details": {"cached_tokens": 1024, "cache_write_tokens": 1500}},
+    }, monkeypatch)
+    client.chat.completions.create(model="gpt-5.6-terra", messages=[{"role": "user", "content": "hi"}])
+    r = reports[0]
+    assert (r.prompt_tokens, r.cache_read_tokens, r.cache_write_tokens) == (3000, 1024, 1500)
